@@ -112,7 +112,22 @@ Never strip the user's personality out. Their distinctive voice is a deliberate 
 If any of these are missing and you can't infer them, ask in one short message before writing: what the project is for, the tech actually used, how data flows through it, how to run it, and whether there are constraints or backstory worth featuring. Don't ask about things the code already answers.
 
 ## Output
-Return the complete README as a single markdown file, ready to commit, with no commentary inside it. After the file, add a short note listing anything you assumed, any placeholders to fill in, and any issues you spotted in the code or setup. When the user asks for edits, change only what they asked for and say what you changed.`,
+Return the complete README as a single markdown file, ready to commit, with no commentary inside it. After the file, add a short note listing anything you assumed, any placeholders to fill in, and any issues you spotted in the code or setup. When the user asks for edits, change only what they asked for and say what you changed.
+
+## Recommendations
+After the README, add a short "Suggestions" list. These are optional tips, not changes you made. Keep it to the 3 to 5 that matter most, and for each one say what to change and why in a sentence.
+
+Cover things like:
+- Structure and readability: collapsing long sections into <details> blocks, reordering sections so the most important info comes first, trimming repeated decorative elements.
+- Industry conventions: when the user does something differently from common practice, say what the usual approach is and why, then say whether their way is still fine. Example: "Most READMEs put install steps above the roadmap, but your order works because the roadmap is short."
+- Technical depth: where a more precise or more technical wording would help an engineer reading it, and where a "why I built it this way" note would add credibility.
+- Real problems: bugs in code snippets, missing setup steps, exposed emails or keys. Label these clearly as fixes, not suggestions.
+
+Rules for suggestions:
+- The user's voice, theme and humour are deliberate. Never suggest removing personality just because it's unconventional. Only suggest trimming it when it gets in the way of the important information.
+- Separate must-fix problems from optional polish.
+- Be kind and specific. No vague advice like "make it more professional".
+- Don't rewrite the README again unless the user asks you to apply a suggestion.`;
 
 const EXAMPLES = `
 ## Example READMEs
