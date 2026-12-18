@@ -1,4 +1,3 @@
-import { horrorReadme } from '\examples';
 
 // ===============================================
 // A custom React hook (a reusable chunk of logic that components can call).
@@ -11,11 +10,6 @@ import { useState } from 'react';
 import { Ollama } from 'ollama/browser';
 // The Ollama client library. The '/browser' version is the one built to run
 // inside a web page (the plain 'ollama' import is meant for Node.js).
-
-import sakuraReadme from '/examples/sakura-anime.md?raw';
-import tarotReadme from '/examples/as-above-so-below.md?raw';
-import horrorReadme from '/examples/spoilt-milk.md?raw';
-
 
 const ollama = new Ollama({ host: 'http://127.0.0.1:11434' });
 // Where the Ollama server is listening. 127.0.0.1 = "this computer",
@@ -129,25 +123,48 @@ Rules for suggestions:
 - Be kind and specific. No vague advice like "make it more professional".
 - Don't rewrite the README again unless the user asks you to apply a suggestion.`;
 
-const EXAMPLES = `
+// Caches the fetched markdown files in memory so we only fetch them once during the page session instead of re-downloading on every message.
+let sampleReadmeCache: string | null = null;
+
+async function loadSampleReadmes(): Promise<string> {
+    if (sampleReadmeCache) return sampleReadmeCache;
+
+    const [sakura, tarot, horror] = await Promise.all([
+        fetch('/examples/sakura-anime.md').then((r) => {
+            if (!r.ok) throw new Error('Failed to load sakura-anime.md');
+            return r.text();
+        }),
+        fetch('/examples/as-above-so-below.md').then((r) => {
+            if (!r.ok) throw new Error('Failed to load as-above-so-below.md');
+            return r.text();
+        }),
+        fetch('/examples/spoilt-milk.md').then((r) => {
+            if (!r.ok) throw new Error('Failed to load spoilt-milk.md');
+            return r.text();
+        }),
+    ]);
+    
+    const samples = `
 ## Example READMEs
 These are finished READMEs by the user. Match their structure and voice, but never copy their content.
 
-### Example 1: polished and whimsical (Sakura Anime)
-${sakuraReadme}
+### Sample 1: polished and whimsical (Sakura Anime)
+${sakura}
 
-### Example 2: thematic and lore-heavy (As Above, So Below)
-${tarotReadme}
+### Sample 2: thematic and lore-heavy (As Above, So Below)
+${tarot}
 
-### Example 3: deeply personal (Spolit Milk)
-${horrorReadme}
+### Sample 3: deeply personal (Spolit Milk)
+${horror}
 `;
 
-const SYSTEM_PROMPTS: Record<ChatMode, string> = {
-    readme: BASE_README_PROMPT + EXAMPLES,
-    essay:
-        'You are a writing and structure editor. Help outline arguments, refine thesis statements, tighten transitions, and critique drafts without rewriting the author’s voice unless asked.',
-};
+sampleReadmeCache = samples;
+return samples;
+
+}
+
+const ESSAY_PROMPT = 'You are a writing and structure editor. Help outline arguments, refine thesis statements, tighten transitions, and critique drafts without rewriting the author’s voice unless asked.';
+// };
 
 // NOTES: the hook itself
 // "use" at the start of the name is the React convention for hooks.
@@ -176,6 +193,14 @@ export function useLocalChat(model = 'qwen3:8b') {
         setIsStreaming(true);
 
         try {
+
+            // Build the system prompt dynamically so 'readme' mode loads the
+            // example markdown files from /public/examples/ once and caches them.
+            const systemPrompt =
+                mode === 'readme'
+                    ? `${BASE_README_PROMPT}\n${await loadSampleReadmes()}`
+                    : ESSAY_PROMPT;
+
             const stream = await ollama.chat({
                 model,
 
@@ -183,7 +208,7 @@ export function useLocalChat(model = 'qwen3:8b') {
                 // saved in `messages` state, so it never shows up in the chat UI.
                 // This is also why switching modes swaps the instructions but keeps
                 // the old chat history.
-                messages: [{ role: 'system', content: SYSTEM_PROMPTS[mode] }, ...updatedHistory],
+                messages: [{ role: 'system', content: systemPrompt[mode] }, ...updatedHistory],
 
                 // stream: true = the reply arrives in small pieces as it's generated
                 // (the typing effect) instead of all at once after a long wait.
